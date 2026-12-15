@@ -133,3 +133,13 @@ window.__rasterTheme.setTheme('auto');          // 'auto' | 'light' | 'dark'
 ## 贡献者
 
 - Co-contributor：[@cafe3310](https://github.com/cafe3310)
+
+---
+
+## 许可协议
+
+本项目采用 [CC BY-NC 4.0](./LICENSE)（知识共享 署名-非商业性使用 4.0 国际许可协议）授权：
+
+- 欢迎非商用学习、Fork、修改与二次创作，保留署名即可。
+- 禁止未经书面授权的商业用途。
+- 你使用自有素材导出的成品归你本人所有；内置示例图（`src/assets/default-sample.png`）仅作非商用演示使用。

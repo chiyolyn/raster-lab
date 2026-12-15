@@ -2,6 +2,7 @@
   "name": "raster-lab",
   "version": "1.0.0",
   "description": "Local-first Canvas 2D poster and raster-effect studio with dithering, halftone, procedural screentones, and single-file offline build.",
+  "license": "CC-BY-NC-4.0",
   "private": true,
   "type": "module",
   "scripts": {

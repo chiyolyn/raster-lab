@@ -133,3 +133,13 @@ See [docs/design-system.md](./docs/design-system.md) for the full visual system 
 ## Contributors
 
 - Co-contributor: [@cafe3310](https://github.com/cafe3310)
+
+---
+
+## License
+
+Licensed under [CC BY-NC 4.0](./LICENSE) (Creative Commons Attribution-NonCommercial 4.0 International).
+
+- Forks, study, modifications, and non-commercial redistribution are welcome with attribution.
+- Commercial use is not permitted without prior written permission.
+- Artwork you export using your own assets belongs to you; the bundled default sample image (`src/assets/default-sample.png`) is for non-commercial demo use only.
