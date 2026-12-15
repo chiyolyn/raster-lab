@@ -2,7 +2,7 @@
 
 **English** | [简体中文](./README.zh-CN.md) | [Live Demo](https://chiyolyn.github.io/raster-lab/)
 
-A local-first poster & raster-effect Canvas 2D studio built with zero-framework Vanilla ES Modules and Vite. Compose layered posters with ordered dithering, halftone, ASCII art, glitch, glass refraction, procedural screentones, and vector-sharp typography—running 100% locally in your browser with single-file offline packaging support.
+A Canvas 2D poster & raster-effect studio built with Vanilla ES Modules and Vite. Compose layered posters with ordered dithering, halftone, ASCII art, signal glitch, glass refraction, procedural screentones and grids, and custom typography.
 
 > **Try it online**: https://chiyolyn.github.io/raster-lab/
 
@@ -21,7 +21,7 @@ A local-first poster & raster-effect Canvas 2D studio built with zero-framework 
   - Built-in `EN / 中文` interface language switcher.
   - Collapsible sidebar sections, draggable layer-panel splitter (double-click to reset), and drag-handle layer reordering.
   - Additional archived palettes (`forest` light / `amber` dark) selectable at runtime via `window.__rasterTheme`.
-- **100% Local & Offline-Ready**: Zero backend, zero telemetry, zero external API calls. Builds into a single self-contained `dist/index.html` via `vite-plugin-singlefile` and exports crisp full-resolution PNGs.
+- **Zero Backend & Full-Res Export**: No backend or telemetry—all canvas rendering runs directly in the browser and exports crisp full-resolution PNGs.
 
 ---
 
