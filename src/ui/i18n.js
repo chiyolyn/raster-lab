@@ -665,6 +665,11 @@ function applyStaticStrings() {
   const tipEl = $('.inspector > .section:last-child .tip');
   if (tipEl) tipEl.innerHTML = d.tipHtml;
 
+  const ghLink = $('#githubLink');
+  if (ghLink) {
+    ghLink.title = currentLang === 'zh' ? 'GitHub 仓库' : 'GitHub Repository';
+  }
+
   const langBtn = $('#langToggleBtn');
   if (langBtn) {
     langBtn.textContent = currentLang === 'zh' ? 'EN' : '中';

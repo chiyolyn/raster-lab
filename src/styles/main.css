@@ -192,6 +192,21 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 }
 .lang-toggle:hover { color: var(--ink); border-color: var(--ink-3); }
 
+.github-link {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  text-decoration: none;
+  color: var(--ink-2);
+}
+.github-link:hover { color: var(--ink); border-color: var(--ink-3); }
+.github-link svg {
+  width: 15px;
+  height: 15px;
+  fill: currentColor;
+  stroke: none;
+}
+
 .theme-toggle {
   padding: 0 11px;
   font: 400 12px/1 var(--sans);
