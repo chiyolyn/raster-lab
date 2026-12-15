@@ -1,0 +1,69 @@
+/* ============================================================================
+   RASTER LAB · Archived Alternate Palette Library
+   Activate anytime via:
+     document.documentElement.dataset.lightPalette = 'forest';
+     document.documentElement.dataset.darkPalette  = 'amber';
+   or in DevTools:
+     window.__rasterTheme.setLightPalette('forest') // 'lime' | 'forest'
+     window.__rasterTheme.setDarkPalette('amber')   // 'lime' | 'amber'
+   ============================================================================ */
+
+/* Light Alternate (Forest): Mist Grey + Studio Botanical Green (#13784A) */
+:root[data-theme="light"][data-light-palette="forest"] {
+  --bg-stage: #e3e5e1;
+  --bg-rail: #eff1ed;
+  --bg-panel: #f9faf8;
+  --bg-cell: #ffffff;
+  --bg-subtle: #e7eae5;
+  --bg-hover: #dfe3dd;
+
+  --ink: #111512;
+  --ink-2: #485049;
+  --ink-3: #767f77;
+
+  --line: rgba(17, 21, 18, 0.11);
+  --line-strong: rgba(17, 21, 18, 0.22);
+  --stage-grid: rgba(17, 21, 18, 0.06);
+
+  --accent: #13784a;
+  --accent-hover: #0e603b;
+  --accent-ink: #ffffff;
+  --accent-fg: #13784a;
+  --accent-line: #13784a;
+  --accent-soft: rgba(19, 120, 74, 0.10);
+  --accent-border: rgba(19, 120, 74, 0.46);
+  --check-accent: #13784a;
+  --thumb-border: #13784a;
+}
+
+/* Dark Alternate (Amber): Warm Carbon Darkroom + Safelight Amber Vignette (#FF6B35) */
+:root[data-theme="dark"][data-dark-palette="amber"] {
+  --bg-stage: #0d0a0b;
+  --bg-rail: #141112;
+  --bg-panel: #181416;
+  --bg-cell: #201b1d;
+  --bg-subtle: #292224;
+  --bg-hover: #332a2d;
+
+  --ink: #f5f2ee;
+  --ink-2: #b4aaa4;
+  --ink-3: #807570;
+
+  --line: rgba(255, 236, 224, 0.09);
+  --line-strong: rgba(255, 236, 224, 0.17);
+  --stage-grid: rgba(255, 196, 168, 0.04);
+  --stage-vignette: radial-gradient(ellipse 72% 66% at 50% 46%, rgba(255, 110, 54, 0.13) 0%, rgba(185, 68, 30, 0.04) 48%, rgba(4, 2, 3, 0.76) 100%);
+  --panel-grad: linear-gradient(180deg, #1c1617 0%, #131011 100%);
+
+  --accent: #ff6b35;
+  --accent-hover: #ff8254;
+  --accent-ink: #ffffff;
+  --accent-fg: #ff8557;
+  --accent-line: #ff6b35;
+  --accent-soft: rgba(255, 107, 53, 0.15);
+  --accent-border: rgba(255, 107, 53, 0.52);
+  --check-accent: #ff6b35;
+  --thumb-border: #ff6b35;
+
+  --canvas-shadow: 0 32px 92px rgba(0, 0, 0, 0.84), 0 0 42px rgba(255, 107, 53, 0.08), 0 0 0 1px rgba(255, 220, 200, 0.12);
+}

@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RASTER LAB — 图像显影实验室</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=IBM+Plex+Mono:wght@300;400;500;600&family=Noto+Sans+SC:wght@200;300;400;500;600&family=Pixelify+Sans:wght@400;600;700&family=Press+Start+2P&family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@300;400;500;600&family=VT323&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('raster-lab-theme-pref');
+        var dark = saved === 'dark' || (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.documentElement.dataset.lightPalette = 'lime';
+        document.documentElement.dataset.darkPalette = 'lime';
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="/src/styles/main.css">
+  <link rel="stylesheet" href="/src/styles/theme-palettes.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-name">图像显影实验室</div>
+      <div class="brand-sub">RASTER LAB</div>
+    </div>
+    <div></div>
+    <div class="top-actions">
+      <button class="btn lang-toggle" id="langToggleBtn" title="Switch interface to English">EN</button>
+      <button class="btn theme-toggle" id="themeToggleBtn" title="切换白昼 / 暗房模式（默认跟随系统，右键恢复自动）">
+        <!-- Ultra-thin 1px geometric Sun -->
+        <svg class="icon-sun" viewBox="0 0 20 20">
+          <circle cx="10" cy="10" r="3.4"/>
+          <path d="M10 1.8v2.4M10 15.8v2.4M1.8 10h2.4M15.8 10h2.4M4.2 4.2l1.7 1.7M14.1 14.1l1.7 1.7M15.8 4.2l-1.7 1.7M5.9 14.1l-1.7 1.7"/>
+        </svg>
+        <!-- Ultra-thin 1px geometric Crescent Moon -->
+        <svg class="icon-moon hidden" viewBox="0 0 20 20">
+          <path d="M16.2 12.2A6.6 6.6 0 0 1 7.8 3.8a6.8 6.8 0 1 0 8.4 8.4Z"/>
+        </svg>
+        <span class="theme-label">白昼</span>
+      </button>
+      <button class="btn" id="undoBtn" title="撤销 (⌘Z)">撤销</button>
+      <button class="btn btn-primary" id="exportBtn">
+        导出 PNG
+        <svg viewBox="0 0 20 20"><path d="M10 2.5v11M6.2 9.7 10 13.5l3.8-3.8M3 16.5h14"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="app">
+    <aside class="tool-rail" id="toolRail">
+      <div class="rail-top" id="railTop">
+        <section class="left-section collapsible" id="bgSection">
+          <button type="button" class="left-title collapse-trigger" data-collapse="bgSection" aria-expanded="true">
+            <span class="title-lead"><span class="collapse-chevron">▾</span><strong>背景</strong></span>
+            <span class="bg-pill"><i class="bg-swatch" id="bgHeaderSwatch"></i><span id="backgroundSummary">#EEEEE7</span></span>
+          </button>
+          <div class="section-body">
+            <div class="segmented">
+              <button class="segment active" id="solidBackground">纯色</button>
+              <button class="segment" id="gradientBackground">渐变</button>
+            </div>
+            <div class="color-row compact-colors">
+              <label class="color-field"><input type="color" id="paperColor" value="#eeeee7"><span>背景底色</span></label>
+              <label class="color-field hidden" id="secondColorField"><input type="color" id="paperColor2" value="#69735a"><span>渐变终色</span></label>
+            </div>
+            <div class="control hidden" id="gradientControls" style="margin:10px 0 0">
+              <div class="control-label">
+                <label for="gradientAngleRange">渐变角度</label>
+                <span class="control-value" id="gradientAngleValue">135°</span>
+              </div>
+              <input type="range" id="gradientAngleRange" min="0" max="360" value="135">
+            </div>
+          </div>
+        </section>
+
+        <section class="left-section collapsible" id="toolsSection">
+          <button type="button" class="left-title collapse-trigger" data-collapse="toolsSection" aria-expanded="true">
+            <span class="title-lead"><span class="collapse-chevron">▾</span><strong>创建与编辑</strong></span>
+            <span>TOOLS</span>
+          </button>
+          <div class="section-body">
+            <div class="tools-grid">
+              <button class="tool active" id="selectTool" title="选择 / 移动 (V)">
+                <svg viewBox="0 0 20 20"><path d="M4.5 2.8 15.5 10l-5.6 1-2.6 5.6Z"/></svg>
+                <span class="tool-label">选择</span><span class="key">V</span>
+              </button>
+              <button class="tool" id="marqueeTool" title="框选像素显影效果 (M)">
+                <svg viewBox="0 0 20 20"><path d="M6.5 3H3v3.5M13.5 3H17v3.5M3 13.5V17h3.5M17 13.5V17h-3.5M10 7.2v5.6M7.2 10h5.6"/></svg>
+                <span class="tool-label">效果</span><span class="key">M</span>
+              </button>
+              <button class="tool" id="patternBtn" title="添加纹理图层：网格 / 漫画网点 / 波点 (P)">
+                <svg viewBox="0 0 20 20"><path d="M3 3h14v14H3ZM3 7.7h14M3 12.3h14M7.7 3v14M12.3 3v14"/></svg>
+                <span class="tool-label">纹理</span><span class="key">P</span>
+              </button>
+              <button class="tool" id="textBtn" title="添加像素文字 (T)">
+                <svg viewBox="0 0 20 20"><path d="M4 4.8V3.2h12v1.6M10 3.2v13.6M7.2 16.8h5.6"/></svg>
+                <span class="tool-label">文字</span><span class="key">T</span>
+              </button>
+              <button class="tool" id="assetBtn" title="导入图片图层">
+                <svg viewBox="0 0 20 20"><rect x="3" y="3.5" width="14" height="13"/><circle cx="7.2" cy="7.5" r="1.2"/><path d="M3.2 14.2 7.5 10l3.2 3.2 2.4-2.4 3.7 3.7"/></svg>
+                <span class="tool-label">图片</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div class="rail-splitter" id="railSplitter" title="上下拖动调整区域高度 · 双击还原" role="separator" aria-orientation="horizontal">
+        <span class="splitter-grip"></span>
+      </div>
+
+      <section class="left-section layers-section" id="layersSection">
+        <div class="left-title"><strong>图层</strong><span id="layerCount">01 LAYER</span></div>
+        <div class="layers-scroll"><div class="layer-list" id="layerList"></div></div>
+        <div class="layer-toolbar">
+          <button id="moveUpBtn" title="上移一层">↑</button>
+          <button id="moveDownBtn" title="下移一层">↓</button>
+          <button id="duplicateBtn" title="复制图层 (⌘D)">复制</button>
+          <button id="resetRegionBtn" title="重置当前图层参数">重置</button>
+          <button id="deleteBtn" class="danger-btn" title="删除图层 (Delete)">删除</button>
+        </div>
+      </section>
+    </aside>
+
+    <section class="workspace">
+      <div class="workspace-head">
+        <div class="crumb">CANVAS / <b id="canvasName">RASTER_COMPOSITION</b></div>
+        <div class="view-controls">
+          <button class="small-btn compare-btn" id="previewBtn" title="隐藏编辑选框，查看实际画面">预览</button>
+          <button class="small-btn compare-btn" id="compareBtn" title="按住查看纯背景">仅背景</button>
+          <button class="small-btn" id="zoomOut" title="缩小">−</button>
+          <span class="zoom-value" id="zoomValue">FIT</span>
+          <button class="small-btn" id="zoomIn" title="放大">+</button>
+          <button class="small-btn" id="zoomFit" title="适应画布">适应</button>
+        </div>
+      </div>
+
+      <div class="canvas-viewport" id="viewport">
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="mainCanvas"></canvas>
+          <div class="region-layer" id="regionLayer"></div>
+        </div>
+        <div class="drop-hint" id="dropHint">
+          <div>
+            <strong>释放以添加图片图层</strong>
+            <span>JPG / PNG / WEBP · 纯本地处理</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="inspector">
+      <div class="inspector-head">
+        <span class="inspector-title" id="inspectorTitle">漫画网点</span>
+        <div class="inspector-head-actions">
+          <button class="canvas-mode-btn" id="canvasSettingsBtn">画布设置</button>
+        </div>
+      </div>
+
+      <div id="effectInspector">
+        <section class="section">
+          <div class="section-title"><h2>显影方式</h2><span>01 / EFFECT</span></div>
+          <div class="effect-grid">
+            <button class="effect-btn active" data-effect="dither">
+              <div class="effect-icon"><svg viewBox="0 0 20 20"><path d="M5 3v4M3 5h4M15 3v4M13 5h4M10 8v4M8 10h4M5 13v4M3 15h4M15 13v4M13 15h4"/></svg></div>
+              <div class="effect-name">有序抖动<span class="effect-en">DITHER</span></div>
+            </button>
+            <button class="effect-btn" data-effect="halftone">
+              <div class="effect-icon"><svg viewBox="0 0 20 20"><circle cx="5.2" cy="5.2" r="2.2"/><circle cx="14.2" cy="5.2" r="1.4"/><circle cx="9.8" cy="10.4" r="2.6"/><circle cx="15.2" cy="14.6" r="1.8"/><circle cx="4.8" cy="14.8" r="1.2"/></svg></div>
+              <div class="effect-name">半调网点<span class="effect-en">HALF</span></div>
+            </button>
+            <button class="effect-btn" data-effect="ascii">
+              <div class="effect-icon"><svg viewBox="0 0 20 20"><path d="M7.4 3 5.2 17M14.8 3l-2.2 14M3 7.5h14.4M2.6 12.5H17"/></svg></div>
+              <div class="effect-name">字符显影<span class="effect-en">ASCII</span></div>
+            </button>
+            <button class="effect-btn" data-effect="glitch">
+              <div class="effect-icon"><svg viewBox="0 0 20 20"><path d="M2.5 5h11M6.5 8.5h11M3.5 12h9.5M7.5 15.5h10"/></svg></div>
+              <div class="effect-name">信号故障<span class="effect-en">GLITCH</span></div>
+            </button>
+            <button class="effect-btn" data-effect="bloom">
+              <div class="effect-icon"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="3.4"/><circle cx="10" cy="10" r="6.8" stroke-dasharray="1.5 2.5"/></svg></div>
+              <div class="effect-name">弥散柔光<span class="effect-en">BLOOM</span></div>
+            </button>
+            <button class="effect-btn" data-effect="glass">
+              <div class="effect-icon"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14"/><path d="M6.5 3v14M10 3v14M13.5 3v14"/></svg></div>
+              <div class="effect-name">毛玻璃<span class="effect-en">GLASS</span></div>
+            </button>
+            <button class="effect-btn" data-effect="noise">
+              <div class="effect-icon"><svg viewBox="0 0 20 20"><path d="M4 4h1M10 5h1M15 4h1M7 8.5h1M13 9.5h1M4.5 13h1M10 14.5h1M15.5 15h1M8 16.5h1M12.5 6.5h1"/></svg></div>
+              <div class="effect-name">颗粒噪点<span class="effect-en">NOISE</span></div>
+            </button>
+          </div>
+        </section>
+
+        <section class="section" id="geometrySection">
+          <div class="section-title"><h2>区域几何</h2><span id="selectionCount">01 SELECTED</span></div>
+          <div class="geometry-grid">
+            <label class="number-field"><span>X</span><input type="number" id="regionX" min="0" step="1"></label>
+            <label class="number-field"><span>Y</span><input type="number" id="regionY" min="0" step="1"></label>
+            <label class="number-field"><span>W</span><input type="number" id="regionW" min="20" step="1"></label>
+            <label class="number-field"><span>H</span><input type="number" id="regionH" min="20" step="1"></label>
+          </div>
+          <div class="control" style="margin-top:12px">
+            <div class="control-label"><span>区域形状</span></div>
+            <div class="shape-options mask-options">
+              <button class="shape-btn active" data-mask="rect" title="矩形">
+                <svg viewBox="0 0 18 18"><rect x="3.5" y="3.5" width="11" height="11"/></svg>
+              </button>
+              <button class="shape-btn" data-mask="circle" title="圆形 / 椭圆">
+                <svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="5.5"/></svg>
+              </button>
+              <button class="shape-btn" data-mask="triangle" title="三角形">
+                <svg viewBox="0 0 18 18"><path d="M9 3.5 15 14.2H3Z"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="control">
+            <div class="control-label"><label for="effectRotationRange">旋转角度</label><span class="control-value" id="effectRotationValue">0°</span></div>
+            <input type="range" id="effectRotationRange" min="-180" max="180" value="0">
+          </div>
+          <div class="toggle-row"><label for="snapEnabled">拖动吸附到边缘与中心</label><input type="checkbox" id="snapEnabled" checked></div>
+          <div class="control" style="margin-top:8px">
+            <div class="control-label"><span id="alignLabel">单选对齐画布 · 多选相互对齐</span></div>
+            <div class="align-grid">
+              <button data-align="left" title="左对齐"><svg viewBox="0 0 20 20"><path d="M3.5 2.5v15M6.5 5.5h9.5v3H6.5zM6.5 11.5h6.5v3H6.5z"/></svg></button>
+              <button data-align="centerX" title="水平居中"><svg viewBox="0 0 20 20"><path d="M10 2.5v15M5 5.5h10v3H5zM6.8 11.5h6.4v3H6.8z"/></svg></button>
+              <button data-align="right" title="右对齐"><svg viewBox="0 0 20 20"><path d="M16.5 2.5v15M4 5.5h9.5v3H4zM7 11.5h6.5v3H7z"/></svg></button>
+              <button data-align="top" title="顶对齐"><svg viewBox="0 0 20 20"><path d="M2.5 3.5h15M5.5 6.5h3v9.5h-3zM11.5 6.5h3v6.5h-3z"/></svg></button>
+              <button data-align="centerY" title="垂直居中"><svg viewBox="0 0 20 20"><path d="M2.5 10h15M5.5 5h3v10h-3zM11.5 6.8h3v6.4h-3z"/></svg></button>
+              <button data-align="bottom" title="底对齐"><svg viewBox="0 0 20 20"><path d="M2.5 16.5h15M5.5 4h3v9.5h-3zM11.5 7h3v6.5h-3z"/></svg></button>
+            </div>
+          </div>
+          <p class="multi-note" id="geometryHint">Shift 点击可多选；Shift 拖动四角等比缩放。</p>
+        </section>
+
+        <section class="section">
+          <div class="section-title"><h2>效果参数</h2><span>02 / SIGNAL</span></div>
+          <div class="control" id="algorithmControl">
+            <div class="control-label"><label for="algorithmSelect">抖动算法</label></div>
+            <select class="select-input" id="algorithmSelect">
+              <option value="bayer4">Bayer 4×4 · 有序</option>
+              <option value="bayer8">Bayer 8×8 · 细腻</option>
+              <option value="floyd">Floyd–Steinberg · 误差扩散</option>
+              <option value="atkinson">Atkinson · 复古高光</option>
+            </select>
+          </div>
+          <div class="control">
+            <div class="control-label"><label for="sizeRange" id="sizeLabel">网格尺寸</label><span class="control-value" id="sizeValue">7 px</span></div>
+            <input type="range" id="sizeRange" min="3" max="28" value="7">
+          </div>
+          <div class="control" id="thresholdControl">
+            <div class="control-label"><label for="thresholdRange">亮度阈值</label><span class="control-value" id="thresholdValue">48</span></div>
+            <input type="range" id="thresholdRange" min="0" max="100" value="48">
+          </div>
+          <div class="control" id="contrastControl">
+            <div class="control-label"><label for="contrastRange">对比度</label><span class="control-value" id="contrastValue">125%</span></div>
+            <input type="range" id="contrastRange" min="50" max="220" value="125">
+          </div>
+          <div class="control hidden" id="shiftControl">
+            <div class="control-label"><label for="shiftRange">RGB 偏移</label><span class="control-value" id="shiftValue">8 px</span></div>
+            <input type="range" id="shiftRange" min="0" max="40" value="8">
+          </div>
+          <div class="control" id="shapeControl">
+            <div class="control-label"><span>点阵形态</span></div>
+            <div class="shape-options">
+              <button class="shape-btn active" data-shape="cross" title="十字"><svg viewBox="0 0 18 18"><path d="M9 4v10M4 9h10"/></svg></button>
+              <button class="shape-btn" data-shape="circle" title="圆点"><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="4.2"/></svg></button>
+              <button class="shape-btn" data-shape="square" title="方块"><svg viewBox="0 0 18 18"><rect x="4.8" y="4.8" width="8.4" height="8.4"/></svg></button>
+              <button class="shape-btn" data-shape="dash" title="横线"><svg viewBox="0 0 18 18"><path d="M4 9h10"/></svg></button>
+            </div>
+          </div>
+          <div class="control hidden" id="charsetControl">
+            <div class="control-label"><label for="charsetInput">字符集 · 由暗至亮</label></div>
+            <input class="text-input" id="charsetInput" value=" .:-=+*#%@" spellcheck="false">
+          </div>
+          <div class="control hidden" id="seedControl">
+            <div class="control-label"><span>故障随机序列</span><button class="random-btn" id="randomSeed">↻ 重新生成</button></div>
+          </div>
+          <div class="control">
+            <div class="control-label"><label for="opacityRange">效果混合</label><span class="control-value" id="opacityValue">100%</span></div>
+            <input type="range" id="opacityRange" min="0" max="100" value="100">
+          </div>
+        </section>
+
+        <section class="section" id="colorSection">
+          <div class="section-title"><h2>墨色</h2><span>03 / INK</span></div>
+          <div class="control">
+            <div class="segmented">
+              <button class="segment" data-color-mode="source">提取原色</button>
+              <button class="segment active" data-color-mode="mono">单色印刷</button>
+            </div>
+          </div>
+          <div class="color-row">
+            <label class="color-field"><input type="color" id="fgColor" value="#edf2d8"><span>前景色</span></label>
+            <label class="color-field"><input type="color" id="bgColor" value="#11150f"><span>底色</span></label>
+          </div>
+          <div class="toggle-row" style="margin-top:6px"><label for="transparentBg">透明底 · 仅绘制油墨</label><input type="checkbox" id="transparentBg"></div>
+        </section>
+
+        <section class="section">
+          <div class="section-title"><h2>成品装饰框</h2><span>04 / FRAME</span></div>
+          <div class="toggle-row"><label for="decorEnabled">在画面中显示并导出装饰框</label><input type="checkbox" id="decorEnabled"></div>
+          <div id="decorControls">
+            <div class="control" style="margin-top:8px"><label class="color-field"><input type="color" id="decorColor" value="#c8f53f"><span>框线配色</span></label></div>
+            <div class="control">
+              <div class="control-label"><label for="decorWidthRange">框线粗细</label><span class="control-value" id="decorWidthValue">2 px</span></div>
+              <input type="range" id="decorWidthRange" min="1" max="16" value="2">
+            </div>
+            <div class="toggle-row"><label for="decorDash">虚线框</label><input type="checkbox" id="decorDash"></div>
+            <div class="toggle-row"><label for="decorHandles">显示八个角点 / 边点</label><input type="checkbox" id="decorHandles" checked></div>
+            <div class="control">
+              <div class="control-label"><label for="decorHandleSizeRange">控制点尺寸</label><span class="control-value" id="decorHandleSizeValue">8 px</span></div>
+              <input type="range" id="decorHandleSizeRange" min="2" max="24" value="8">
+            </div>
+            <div class="toggle-row"><label for="decorLabel">显示编号标签</label><input type="checkbox" id="decorLabel" checked></div>
+            <div class="control">
+              <div class="control-label"><label for="decorLabelText">标签文字 · 留空使用编号</label></div>
+              <input class="text-input" id="decorLabelText" placeholder="自动编号">
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div id="patternInspector" class="hidden">
+        <section class="section">
+          <div class="section-title"><h2>纹理图案</h2><span>01 / PATTERN</span></div>
+          <div class="effect-grid">
+            <button class="effect-btn active" data-pattern="grid">
+              <div class="effect-icon"><svg viewBox="0 0 20 20"><path d="M3 3h14v14H3ZM3 7.7h14M3 12.3h14M7.7 3v14M12.3 3v14"/></svg></div>
+              <div class="effect-name">网格<span class="effect-en">GRID</span></div>
+            </button>
+            <button class="effect-btn" data-pattern="screentone">
+              <div class="effect-icon"><svg viewBox="0 0 20 20"><circle cx="4.5" cy="4.5" r="2.1"/><circle cx="10" cy="4.5" r="2.1"/><circle cx="15.5" cy="4.5" r="2.1"/><circle cx="7.2" cy="10" r="1.4"/><circle cx="12.8" cy="10" r="1.4"/><circle cx="4.5" cy="15.5" r=".8"/><circle cx="10" cy="15.5" r=".8"/><circle cx="15.5" cy="15.5" r=".8"/></svg></div>
+              <div class="effect-name">漫画网点<span class="effect-en">TONE</span></div>
+            </button>
+            <button class="effect-btn" data-pattern="polka">
+              <div class="effect-icon"><svg viewBox="0 0 20 20"><circle cx="5" cy="5" r="1.8"/><circle cx="15" cy="5" r="1.8"/><circle cx="10" cy="10" r="1.8"/><circle cx="5" cy="15" r="1.8"/><circle cx="15" cy="15" r="1.8"/></svg></div>
+              <div class="effect-name">波点<span class="effect-en">POLKA</span></div>
+            </button>
+            <button class="effect-btn" data-pattern="diagonal">
+              <div class="effect-icon"><svg viewBox="0 0 20 20"><path d="M3 8.5 8.5 3M3 14.5 14.5 3M5.5 17 17 5.5M11.5 17l5.5-5.5"/></svg></div>
+              <div class="effect-name">斜纹<span class="effect-en">DIAG</span></div>
+            </button>
+            <button class="effect-btn" data-pattern="scan">
+              <div class="effect-icon"><svg viewBox="0 0 20 20"><path d="M3 4.5h14M3 8.2h14M3 11.8h14M3 15.5h14"/></svg></div>
+              <div class="effect-name">扫描线<span class="effect-en">SCAN</span></div>
+            </button>
+            <button class="effect-btn" data-pattern="checker">
+              <div class="effect-icon"><svg viewBox="0 0 20 20"><rect x="3" y="3" width="4.6" height="4.6"/><rect x="12.4" y="3" width="4.6" height="4.6"/><rect x="7.7" y="7.7" width="4.6" height="4.6"/><rect x="3" y="12.4" width="4.6" height="4.6"/><rect x="12.4" y="12.4" width="4.6" height="4.6"/></svg></div>
+              <div class="effect-name">棋盘格<span class="effect-en">CHECK</span></div>
+            </button>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-title"><h2>覆盖范围与几何</h2><span>02 / SCOPE</span></div>
+          <div class="control">
+            <div class="segmented">
+              <button class="segment active" id="patternLocalBtn">局部区域</button>
+              <button class="segment" id="patternFullBtn">铺满画布</button>
+            </div>
+          </div>
+          <p class="multi-note hidden" id="patternFullNote">已铺满整张画布，切换画布比例时自动跟随；切回「局部区域」可自由裁切。</p>
+          <div id="patternGeometryControls">
+            <div class="geometry-grid">
+              <label class="number-field"><span>X</span><input type="number" id="patternX" min="0" step="1"></label>
+              <label class="number-field"><span>Y</span><input type="number" id="patternY" min="0" step="1"></label>
+              <label class="number-field"><span>W</span><input type="number" id="patternW" min="20" step="1"></label>
+              <label class="number-field"><span>H</span><input type="number" id="patternH" min="20" step="1"></label>
+            </div>
+            <div class="control" style="margin-top:12px">
+              <div class="control-label"><span>区域形状</span></div>
+              <div class="shape-options mask-options">
+                <button class="shape-btn active" data-pattern-mask="rect" title="矩形">
+                  <svg viewBox="0 0 18 18"><rect x="3.5" y="3.5" width="11" height="11"/></svg>
+                </button>
+                <button class="shape-btn" data-pattern-mask="circle" title="圆形 / 椭圆">
+                  <svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="5.5"/></svg>
+                </button>
+                <button class="shape-btn" data-pattern-mask="triangle" title="三角形">
+                  <svg viewBox="0 0 18 18"><path d="M9 3.5 15 14.2H3Z"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="control">
+              <div class="control-label"><label for="patternRotationRange">旋转角度</label><span class="control-value" id="patternRotationValue">0°</span></div>
+              <input type="range" id="patternRotationRange" min="-180" max="180" value="0">
+            </div>
+            <div class="control">
+              <div class="control-label"><span>对齐画布</span></div>
+              <div class="align-grid">
+                <button data-pattern-align="left" title="左对齐"><svg viewBox="0 0 20 20"><path d="M3.5 2.5v15M6.5 5.5h9.5v3H6.5zM6.5 11.5h6.5v3H6.5z"/></svg></button>
+                <button data-pattern-align="centerX" title="水平居中"><svg viewBox="0 0 20 20"><path d="M10 2.5v15M5 5.5h10v3H5zM6.8 11.5h6.4v3H6.8z"/></svg></button>
+                <button data-pattern-align="right" title="右对齐"><svg viewBox="0 0 20 20"><path d="M16.5 2.5v15M4 5.5h9.5v3H4zM7 11.5h6.5v3H7z"/></svg></button>
+                <button data-pattern-align="top" title="顶对齐"><svg viewBox="0 0 20 20"><path d="M2.5 3.5h15M5.5 6.5h3v9.5h-3zM11.5 6.5h3v6.5h-3z"/></svg></button>
+                <button data-pattern-align="centerY" title="垂直居中"><svg viewBox="0 0 20 20"><path d="M2.5 10h15M5.5 5h3v10h-3zM11.5 6.8h3v6.4h-3z"/></svg></button>
+                <button data-pattern-align="bottom" title="底对齐"><svg viewBox="0 0 20 20"><path d="M2.5 16.5h15M5.5 4h3v9.5h-3zM11.5 7h3v6.5h-3z"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-title"><h2>纹理参数</h2><span>03 / PARAMS</span></div>
+          <div class="control" id="gridStyleControl">
+            <div class="control-label"><span>网格样式</span></div>
+            <div class="segmented">
+              <button class="segment active" data-grid-style="lines">标准方格</button>
+              <button class="segment" data-grid-style="cross">十字准星</button>
+            </div>
+          </div>
+          <div class="control hidden" id="toneModeControl">
+            <div class="control-label"><span>网点分布</span></div>
+            <div class="segmented segmented-3">
+              <button class="segment" data-tone-mode="uniform">均匀</button>
+              <button class="segment active" data-tone-mode="linear">线性渐变</button>
+              <button class="segment" data-tone-mode="radial">径向渐变</button>
+            </div>
+          </div>
+          <div class="control hidden" id="toneAngleControl">
+            <div class="control-label"><label for="toneAngleRange">网角角度</label><span class="control-value" id="toneAngleValue">45°</span></div>
+            <input type="range" id="toneAngleRange" min="-90" max="90" value="45">
+          </div>
+          <div class="control hidden" id="toneGradAngleControl">
+            <div class="control-label"><label for="toneGradAngleRange">渐变方向</label><span class="control-value" id="toneGradAngleValue">180°</span></div>
+            <input type="range" id="toneGradAngleRange" min="0" max="360" value="180">
+          </div>
+          <div class="control hidden" id="toneGradRangeControl">
+            <div class="control-label"><label for="toneGradStartRange">最密起点</label><span class="control-value" id="toneGradStartValue">10%</span></div>
+            <input type="range" id="toneGradStartRange" min="0" max="100" value="10">
+            <div class="control-label" style="margin-top:10px"><label for="toneGradEndRange">消散终点</label><span class="control-value" id="toneGradEndValue">92%</span></div>
+            <input type="range" id="toneGradEndRange" min="0" max="100" value="92">
+          </div>
+          <div class="toggle-row hidden" id="polkaStaggerControl">
+            <label for="polkaStagger">错行排列（砖墙波点）</label>
+            <input type="checkbox" id="polkaStagger" checked>
+          </div>
+          <div class="control">
+            <div class="control-label"><label for="patternSizeRange" id="patternSizeLabel">网格间距</label><span class="control-value" id="patternSizeValue">36 px</span></div>
+            <input type="range" id="patternSizeRange" min="4" max="120" value="36">
+          </div>
+          <div class="control" id="patternDensityControl">
+            <div class="control-label"><label for="patternDensityRange" id="patternDensityLabel">线条粗细</label><span class="control-value" id="patternDensityValue">20%</span></div>
+            <input type="range" id="patternDensityRange" min="5" max="100" value="20">
+          </div>
+          <div class="control">
+            <div class="control-label"><label for="patternOpacityRange">不透明度</label><span class="control-value" id="patternOpacityValue">35%</span></div>
+            <input type="range" id="patternOpacityRange" min="0" max="100" value="35">
+          </div>
+          <div class="control">
+            <div class="control-label"><label for="patternBlend">混合模式</label></div>
+            <select class="select-input" id="patternBlend">
+              <option value="multiply">正片叠底 · 透出线稿</option>
+              <option value="source-over">正常覆盖</option>
+              <option value="screen">滤色</option>
+              <option value="overlay">叠加</option>
+              <option value="difference">差值</option>
+            </select>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-title"><h2>纹理配色</h2><span>04 / INK</span></div>
+          <div class="color-row">
+            <label class="color-field"><input type="color" id="patternColor" value="#171915"><span>纹样色</span></label>
+            <label class="color-field"><input type="color" id="patternBg" value="#eeeee7"><span>底色</span></label>
+          </div>
+          <div class="toggle-row" style="margin-top:6px"><label for="patternTransparentBg">透明底 · 仅绘制纹样</label><input type="checkbox" id="patternTransparentBg" checked></div>
+        </section>
+
+        <section class="section">
+          <div class="section-title"><h2>成品装饰框</h2><span>05 / FRAME</span></div>
+          <div class="toggle-row"><label for="patternDecorEnabled">在画面中显示并导出装饰框</label><input type="checkbox" id="patternDecorEnabled"></div>
+          <div id="patternDecorControls">
+            <div class="control" style="margin-top:8px"><label class="color-field"><input type="color" id="patternDecorColor" value="#c8f53f"><span>框线配色</span></label></div>
+            <div class="control">
+              <div class="control-label"><label for="patternDecorWidthRange">框线粗细</label><span class="control-value" id="patternDecorWidthValue">2 px</span></div>
+              <input type="range" id="patternDecorWidthRange" min="1" max="16" value="2">
+            </div>
+            <div class="toggle-row"><label for="patternDecorDash">虚线框</label><input type="checkbox" id="patternDecorDash"></div>
+            <div class="toggle-row"><label for="patternDecorHandles">显示八个角点 / 边点</label><input type="checkbox" id="patternDecorHandles" checked></div>
+            <div class="control">
+              <div class="control-label"><label for="patternDecorHandleSizeRange">控制点尺寸</label><span class="control-value" id="patternDecorHandleSizeValue">8 px</span></div>
+              <input type="range" id="patternDecorHandleSizeRange" min="2" max="24" value="8">
+            </div>
+            <div class="toggle-row"><label for="patternDecorLabel">显示编号标签</label><input type="checkbox" id="patternDecorLabel" checked></div>
+            <div class="control">
+              <div class="control-label"><label for="patternDecorLabelText">标签文字 · 留空使用编号</label></div>
+              <input class="text-input" id="patternDecorLabelText" placeholder="自动编号">
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div id="textInspector" class="hidden">
+        <section class="section">
+          <div class="section-title"><h2>像素文字</h2><span>01 / TYPE</span></div>
+          <div class="control">
+            <div class="control-label"><label for="textContent">文字内容 · 支持换行</label></div>
+            <textarea class="text-area" id="textContent" spellcheck="false"></textarea>
+          </div>
+          <div class="control">
+            <div class="control-label"><label for="fontFamily">字体</label></div>
+            <select class="select-input" id="fontFamily">
+              <option value="DotGothic16">DotGothic16 · 中英点阵</option>
+              <option value="Silkscreen">Silkscreen · 像素方体</option>
+              <option value="Press Start 2P">Press Start 2P · 8-bit</option>
+              <option value="Pixelify Sans">Pixelify Sans · 现代像素</option>
+              <option value="VT323">VT323 · 终端</option>
+              <option value="monospace">Mono · 等宽</option>
+              <option value="Poppins">Poppins · 本机</option>
+              <option value="Alibaba PuHuiTi 3.0">阿里普惠体 3.0 · 本机</option>
+              <option value="Alibaba Sans">Alibaba Sans · 本机</option>
+            </select>
+            <div class="font-tools">
+              <button id="systemFontBtn">读取本机字体</button>
+              <button id="fontFileBtn">导入字体文件</button>
+            </div>
+            <p class="font-status" id="fontStatus">TTF / OTF / WOFF · 文件仅保存在本机</p>
+          </div>
+          <div class="control">
+            <div class="control-label"><label for="fontSizeRange">字号</label><span class="control-value" id="fontSizeValue">64 px</span></div>
+            <input type="range" id="fontSizeRange" min="10" max="180" value="64">
+          </div>
+          <div class="control">
+            <div class="control-label"><label for="lineHeightRange">行高</label><span class="control-value" id="lineHeightValue">1.10</span></div>
+            <input type="range" id="lineHeightRange" min="70" max="220" value="110">
+          </div>
+          <div class="control">
+            <div class="control-label"><label for="letterSpacingRange">字距</label><span class="control-value" id="letterSpacingValue">0 px</span></div>
+            <input type="range" id="letterSpacingRange" min="-10" max="40" value="0">
+          </div>
+          <div class="control">
+            <div class="segmented">
+              <button class="segment active" id="horizontalText">横排</button>
+              <button class="segment" id="verticalText">竖排</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-title"><h2>文字样式</h2><span>02 / STYLE</span></div>
+          <div class="color-row">
+            <label class="color-field"><input type="color" id="textColor" value="#edf2d8"><span>字色</span></label>
+            <label class="color-field"><input type="color" id="textBgColor" value="#171915"><span>底块</span></label>
+          </div>
+          <div class="toggle-row" style="margin-top:6px"><label for="textShowBg">显示底块</label><input type="checkbox" id="textShowBg"></div>
+          <div class="control" style="margin-top:8px">
+            <div class="control-label"><label for="rotationRange">旋转</label><span class="control-value" id="rotationValue">0°</span></div>
+            <input type="range" id="rotationRange" min="-180" max="180" value="0">
+          </div>
+          <div class="control">
+            <div class="control-label"><label for="textOpacityRange">不透明度</label><span class="control-value" id="textOpacityValue">100%</span></div>
+            <input type="range" id="textOpacityRange" min="0" max="100" value="100">
+          </div>
+        </section>
+      </div>
+
+      <div id="imageInspector" class="hidden">
+        <section class="section">
+          <div class="section-title"><h2>图片图层</h2><span>01 / ASSET</span></div>
+          <div class="control">
+            <div class="control-label"><label for="imagePreset">颜色风格</label></div>
+            <select class="select-input" id="imagePreset">
+              <option value="original">原色</option>
+              <option value="grayscale">灰度</option>
+              <option value="high-contrast">高对比</option>
+              <option value="threshold">二值化</option>
+              <option value="duotone">双色调</option>
+            </select>
+          </div>
+          <div class="control">
+            <div class="control-label"><label for="brightnessRange">亮度</label><span class="control-value" id="brightnessValue">0</span></div>
+            <input type="range" id="brightnessRange" min="-100" max="100" value="0">
+          </div>
+          <div class="control">
+            <div class="control-label"><label for="imageContrastRange">对比度</label><span class="control-value" id="imageContrastValue">100%</span></div>
+            <input type="range" id="imageContrastRange" min="50" max="220" value="100">
+          </div>
+          <div class="toggle-row"><label for="removeWhite">抠除白底</label><input type="checkbox" id="removeWhite"></div>
+          <div class="toggle-row"><label for="invertImage">反相</label><input type="checkbox" id="invertImage"></div>
+          <div class="control" style="margin-top:10px">
+            <div class="control-label"><span id="toneMapLabel">双色调 / 二值化映射色</span><span class="control-value" id="toneMapHint" style="font-size:10px;color:var(--ink-3)">改色自动生效</span></div>
+            <div class="color-row">
+              <label class="color-field"><input type="color" id="darkColor" value="#171915"><span>暗部</span></label>
+              <label class="color-field"><input type="color" id="lightColor" value="#edf2d8"><span>亮部</span></label>
+            </div>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-title"><h2>位置与变换</h2><span>02 / TRANSFORM</span></div>
+          <div class="geometry-grid">
+            <label class="number-field"><span>X</span><input type="number" id="imageX" step="1"></label>
+            <label class="number-field"><span>Y</span><input type="number" id="imageY" step="1"></label>
+            <label class="number-field"><span>W</span><input type="number" id="imageW" min="20" step="1"></label>
+            <label class="number-field"><span>H</span><input type="number" id="imageH" min="20" step="1"></label>
+          </div>
+          <div class="toggle-row" style="margin-top:8px"><label for="imageSnapEnabled">吸附画布边缘与中心</label><input type="checkbox" id="imageSnapEnabled" checked></div>
+          <div class="control" style="margin-top:8px">
+            <div class="control-label"><label for="imageRotationRange">旋转</label><span class="control-value" id="imageRotationValue">0°</span></div>
+            <input type="range" id="imageRotationRange" min="-180" max="180" value="0">
+          </div>
+          <div class="control">
+            <div class="control-label"><label for="imageOpacityRange">不透明度</label><span class="control-value" id="imageOpacityValue">100%</span></div>
+            <input type="range" id="imageOpacityRange" min="0" max="100" value="100">
+          </div>
+          <button class="btn" id="centerAsset" style="width:100%">居中适配画布</button>
+        </section>
+      </div>
+
+      <div id="canvasInspector" class="hidden">
+        <section class="section">
+          <div class="section-title"><h2>画布比例</h2><span>01 / FORMAT</span></div>
+          <div class="preset-list">
+            <button class="preset-btn" data-preset="1:1" data-width="1080" data-height="1080">方形 1:1<span>1080 × 1080</span></button>
+            <button class="preset-btn" data-preset="2:3" data-width="1024" data-height="1536">竖版 2:3<span>1024 × 1536</span></button>
+            <button class="preset-btn" data-preset="3:4" data-width="1242" data-height="1656">小红书 3:4 标准<span>1242 × 1656</span></button>
+            <button class="preset-btn" data-preset="9:16" data-width="1080" data-height="1920">竖屏全画幅 9:16<span>1080 × 1920</span></button>
+          </div>
+          <div class="custom-canvas-box">
+            <div class="control-label">
+              <span id="customCanvasTitle">自定义比例 / 像素</span>
+              <span class="control-value" id="customRatioSummary">CUSTOM</span>
+            </div>
+            <div class="ratio-row">
+              <label class="number-field"><span id="ratioWLabel">比W</span><input type="number" id="customRatioW" min="1" max="99" step="1" placeholder="16"></label>
+              <span class="ratio-sep">:</span>
+              <label class="number-field"><span id="ratioHLabel">比H</span><input type="number" id="customRatioH" min="1" max="99" step="1" placeholder="9"></label>
+            </div>
+            <div class="geometry-grid" style="margin-top:8px">
+              <label class="number-field"><span>W</span><input type="number" id="customCanvasW" min="120" max="4096" step="1"></label>
+              <label class="number-field"><span>H</span><input type="number" id="customCanvasH" min="120" max="4096" step="1"></label>
+            </div>
+            <button class="btn" id="applyCustomCanvasBtn" style="width:100%;margin-top:8px">应用自定义画布</button>
+          </div>
+        </section>
+
+        <section class="section">
+          <div class="section-title"><h2>纸面质感与快捷底纹</h2><span>02 / PAPER</span></div>
+          <div class="control">
+            <div class="control-label"><label for="paperNoiseRange">纸质颗粒噪点</label><span class="control-value" id="paperNoiseValue">0%</span></div>
+            <input type="range" id="paperNoiseRange" min="0" max="60" value="0">
+          </div>
+          <div class="quick-pattern-actions">
+            <button class="btn" id="quickFullGridBtn">＋ 全画布网格</button>
+            <button class="btn" id="quickFullToneBtn">＋ 全画布网点</button>
+          </div>
+        </section>
+      </div>
+
+      <section class="section">
+        <p class="tip">
+          <kbd>V</kbd> 选择 · <kbd>M</kbd> 效果 · <kbd>P</kbd> 纹理 · <kbd>T</kbd> 文字<br>
+          Shift 拖角等比缩放 · 双击左侧分界线重置高度
+        </p>
+      </section>
+    </aside>
+  </main>
+
+  <input type="file" id="assetInput" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+  <input type="file" id="fontFileInput" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" multiple hidden>
+  <div class="toast" id="toast"></div>
+
+  <script type="module" src="/src/ui/theme.js"></script>
+  <script type="module" src="/src/ui/i18n.js"></script>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
