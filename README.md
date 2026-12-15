@@ -1,8 +1,10 @@
 # RASTER LAB
 
-**English** | [简体中文](./README.zh-CN.md)
+**English** | [简体中文](./README.zh-CN.md) | [Live Demo](https://chiyolyn.github.io/raster-lab/)
 
 A local-first poster & raster-effect Canvas 2D studio built with zero-framework Vanilla ES Modules and Vite. Compose layered posters with ordered dithering, halftone, ASCII art, glitch, glass refraction, procedural screentones, and vector-sharp typography—running 100% locally in your browser with single-file offline packaging support.
+
+> **Try it online**: https://chiyolyn.github.io/raster-lab/
 
 ---
 

@@ -1,8 +1,10 @@
 # RASTER LAB · 图像显影实验室
 
-[English](./README.md) | **简体中文**
+[English](./README.md) | **简体中文** | [在线体验](https://chiyolyn.github.io/raster-lab/)
 
 一款纯本地运行的 Canvas 2D 海报与光栅显影实验工具，基于零框架 Vanilla ES Modules 与 Vite 构建。支持多图层合成、有序抖动、半调网点、ASCII 字符画、信号故障、棱镜玻璃、程序化漫画网点与网格纹理以及自定义字体排版，所有计算均在浏览器本地完成，并可一键打包为零依赖单文件离线使用。
+
+> **在线体验**：https://chiyolyn.github.io/raster-lab/
 
 ---
 
